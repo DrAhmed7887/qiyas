@@ -1,6 +1,5 @@
 # Qiyas (قياس) — growth check for parents
 
-**Hackathon:** UnivaBio 2026 (Devpost), theme "AI for Human Health".
 **Pitch:** WHO did the math. Parents need the meaning. *Qiyas: the measurement, explained.*
 
 An Arabic-first growth check that runs in the browser, for one visit, with nothing to install. A parent enters date of birth, sex, weight, length or height, and how the child was measured. Qiyas computes the WHO Child Growth Standards z-scores (0–5 years), catches measurement mistakes, then explains the result in plain Arabic or English and says when to see a health worker. It also shows its working: the entered length, the WHO 0.7 cm lying/standing correction, the WHO table row, the z-score and the percentile.
