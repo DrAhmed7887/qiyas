@@ -28,23 +28,37 @@ const FILES: Readonly<Record<TableId, Readonly<Record<Sex, WhoFile>>>> = {
 
 /** Zip one array row with the file's column names into a typed row. */
 export function toRow(columns: ReadonlyArray<string>, values: ReadonlyArray<number>): LmsRow {
-  return Object.fromEntries(columns.map((c, i) => [c, values[i]])) as unknown as LmsRow;
+  const row: Record<string, number> = {};
+  for (let i = 0; i < columns.length; i++) {
+    const col = columns[i];
+    const val = values[i];
+    if (col !== undefined && val !== undefined) row[col] = val;
+  }
+  return row as unknown as LmsRow;
 }
-
-function indexFile(file: WhoFile): ReadonlyMap<number, LmsRow> {
-  return new Map(file.rows.map((values) => [values[0] as number, toRow(file.columns, values)]));
-}
-
-const INDEX: Readonly<Record<TableId, Readonly<Record<Sex, ReadonlyMap<number, LmsRow>>>>> = {
-  wfa: { boys: indexFile(wfaBoys), girls: indexFile(wfaGirls) },
-  lhfa: { boys: indexFile(lhfaBoys), girls: indexFile(lhfaGirls) },
-  wfl: { boys: indexFile(wflBoys), girls: indexFile(wflGirls) },
-  wfh: { boys: indexFile(wfhBoys), girls: indexFile(wfhGirls) },
-};
 
 /** Exact lookup, no interpolation. Undefined when the key is outside the table. */
 export function lookupRow(table: TableId, sex: Sex, key: number): LmsRow | undefined {
-  return INDEX[table][sex].get(key);
+  if (!Number.isInteger(key)) return undefined;
+  const file = FILES[table][sex];
+  const rows = file.rows;
+  const first = rows[0];
+  if (first === undefined || first[0] === undefined) return undefined;
+  // WHO expanded tables are contiguous step-1 sorted by integer key; fall back to binary search if not.
+  const direct = rows[key - first[0]];
+  if (direct !== undefined && direct[0] === key) return toRow(file.columns, direct);
+  let lo = 0;
+  let hi = rows.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const candidate = rows[mid];
+    const midKey = candidate?.[0];
+    if (candidate === undefined || midKey === undefined) break;
+    if (midKey === key) return toRow(file.columns, candidate);
+    if (midKey < key) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return undefined;
 }
 
 /** The raw WHO file, for tests and the "how this was calculated" view. */
