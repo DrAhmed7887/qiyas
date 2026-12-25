@@ -7,15 +7,16 @@ export interface Guarded {
   readonly source: 'ai' | 'fallback';
 }
 
-// A letter from the Arabic block, used to keep short Arabic words from matching inside longer ones.
-const AR = '\\u0600-\\u06FF';
+// Arabic letters only (excluding Arabic-Indic digits ٠-٩ so "٥ملغ" is caught).
+const AR = '\\u0621-\\u064A\\u0671-\\u06D3';
+const AR_DIACRITICS = /[\u064B-\u065F\u0670\u0640]/g;
 
 /** Drug, dose or treatment words (English and Arabic). */
 const DRUG_WORDS = new RegExp(
   [
     '\\b(?:mg|ml|mcg|dose|doses|dosage|tablet|tablets|pill|pills|syrup|medicine|medication|treatment|drug|antibiotic|antibiotics|supplement|supplements|iron|zinc|vitamin|vitamins|ointment|injection)\\b',
-    'زنك|جرعة|جرعات|دواء|أدوية|ادوية|علاج|مضاد حيوي|مضادات حيوية|شراب|حبوب|حبة|مكمل|مكملات|فيتامين|حديد|حقنة',
-    `(?<![${AR}])(?:ال)?(?:ملغ|مل|مجم)(?![${AR}])`,
+    '(?:ال)?(?:زنك|جرعة|جرعات|دواء|أدوية|ادوية|علاج|مضاد حيوي|مضادات حيوية|شراب|حبوب|حبة|مكمل|مكملات|فيتامين|حقنة)',
+    `(?<![${AR}])(?:ال)?(?:ملغ|مل|مجم|حديد)(?![${AR}])`,
   ].join('|'),
   'i',
 );
@@ -43,7 +44,7 @@ const ALARM = new RegExp(
     '\\btoday\\b',
     'right away',
     'immediately',
-    'urgent(?:ly)?',
+    '(?<!non-)\\burgent(?:ly)?\\b',
     'اليوم',
     'طوارئ',
     'طارئ',
@@ -65,7 +66,8 @@ export function guard(modelText: string, approvedText: string, overall: Overall)
   const text = modelText.trim();
   const fallback: Guarded = { text: approvedText, source: 'fallback' };
   if (text.length === 0 || text.length > 700) return fallback;
-  if (DRUG_WORDS.test(text)) return fallback;
-  if (conflictsWithUrgency(text, overall)) return fallback;
+  const norm = text.replace(AR_DIACRITICS, '');
+  if (DRUG_WORDS.test(norm)) return fallback;
+  if (conflictsWithUrgency(norm, overall)) return fallback;
   return { text, source: 'ai' };
 }

@@ -2,6 +2,7 @@
 // (SD columns), never from the engine itself. Group (f) lives here too.
 import { describe, expect, it } from 'vitest';
 import { assess } from '../web/src/growth';
+import { lmsZ, restrictedZ } from '../web/src/growth/lms';
 import { lookupRow } from '../web/src/growth/tables';
 import type { Assessment, GrowthInput } from '../web/src/growth/types';
 
@@ -109,13 +110,25 @@ describe('plausibility flags and the restricted method', () => {
   it('the final z for wfa is the restricted one, not the plain LMS z', () => {
     const r = run(make({ weightKg: 5, lengthCm: 75 })); // far below -3 SD
     const z = r.indicators[0]?.z ?? 0;
-    expect(z).toBeLessThan(-3);
-    expect(z).toBeGreaterThan(-6);
+    const wfaRow = row('wfa', 'boys', 365);
+    expect(z).toBeCloseTo(restrictedZ(5, wfaRow), 6);
+    expect(Math.abs(z - lmsZ(5, wfaRow))).toBeGreaterThan(0.2);
+  });
+});
+
+describe('WHO bilateral pitting oedema', () => {
+  it('suppresses weight indicators (wfa, wflh) to not_applicable while keeping urgent overall', () => {
+    const r = run(make({ weightKg: 9.6, lengthCm: 75.7, redFlags: { ...NO_FLAGS, oedema: true } }));
+    expect(r.indicators[0]).toMatchObject({ id: 'wfa', status: 'not_applicable', z: null, band: null });
+    expect(r.indicators[1]?.status).toBe('ok');
+    expect(r.indicators[2]).toMatchObject({ id: 'wflh', status: 'not_applicable', z: null, band: null });
+    expect(r.urgent).toBe(true);
+    expect(r.overall).toBe('urgent');
   });
 });
 
 describe('group (f): flagged indicator AND a red flag', () => {
-  it.each(['oedema', 'weakOrNotFeeding', 'recentWeightLoss'] as const)('%s keeps the urgent action', (k) => {
+  it.each(['weakOrNotFeeding', 'recentWeightLoss'] as const)('%s keeps the urgent action', (k) => {
     const r = run({ ...tiny, redFlags: { ...NO_FLAGS, [k]: true } });
     expect(r.remeasure).toBe(true);
     expect(r.urgent).toBe(true);
