@@ -15,7 +15,7 @@ const AR_DIACRITICS = /[\u064B-\u065F\u0670\u0640]/g;
 const DRUG_WORDS = new RegExp(
   [
     '\\b(?:mg|ml|mcg|dose|doses|dosage|tablet|tablets|pill|pills|syrup|medicine|medication|treatment|drug|antibiotic|antibiotics|supplement|supplements|iron|zinc|vitamin|vitamins|ointment|injection)\\b',
-    '(?:ال)?(?:زنك|جرعة|جرعات|دواء|أدوية|ادوية|علاج|مضاد حيوي|مضادات حيوية|شراب|حبوب|حبة|مكمل|مكملات|فيتامين|حقنة)',
+    '(?:ال)?(?:زنك|جرعة|جرعات|دواء|أدوية|ادوية|علاج|مضاد(?:ات)? (?:ال)?حيوي(?:ة)?|شراب|حبوب|حبة|مكمل|مكملات|فيتامين|حقنة)',
     `(?<![${AR}])(?:ال)?(?:ملغ|مل|مجم|حديد)(?![${AR}])`,
   ].join('|'),
   'i',
