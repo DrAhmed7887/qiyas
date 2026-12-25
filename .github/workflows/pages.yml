@@ -1,44 +1,54 @@
-# Builds the static app and publishes it to GitHub Pages on every push to main.
+# Builds and tests the static app on every PR and push to main, and publishes to GitHub Pages on main.
 # The optional AI server is not deployed: the hosted app shows the approved text.
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-      # GitHub Pages serves the app under /<repo-name>/
-      - run: npm run build -- --base=/${{ github.event.repository.name }}/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Test and build
+        run: |
+          npm test &
+          TEST_PID=$!
+          npm run build -- --base=/${{ github.event.repository.name }}/ &
+          BUILD_PID=$!
+          wait $TEST_PID
+          wait $BUILD_PID
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
