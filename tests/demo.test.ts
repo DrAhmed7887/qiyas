@@ -31,10 +31,10 @@ describe('demo profiles', () => {
     expect(withAdjustment.indicators.every((i) => i.band === 'normal')).toBe(true);
   });
 
-  it('redflag: an implausible indicator plus oedema is still urgent and asks for a re-measure', () => {
+  it('redflag: bilateral pitting oedema suppresses weight indicators per WHO while staying urgent', () => {
     const r = run(profile('redflag'));
-    expect(r.indicators.some((i) => i.status === 'implausible')).toBe(true);
-    expect(r.remeasure).toBe(true);
+    expect(r.indicators[0]?.status).toBe('not_applicable');
+    expect(r.indicators[2]?.status).toBe('not_applicable');
     expect(r.urgent).toBe(true);
     expect(r.overall).toBe('urgent');
   });

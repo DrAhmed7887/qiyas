@@ -34,10 +34,15 @@ describe('guard', () => {
   });
 
   it('falls back on an Arabic drug word', () => {
-    for (const w of ['مضاد حيوي', 'شراب', 'فيتامين', 'جرعة', 'حديد', '5 ملغ', '5 مل']) {
+    for (const w of ['مضاد حيوي', 'المضاد الحيوي', 'دَواء', 'شراب', 'فيتامين', 'جرعة', 'حديد', '5 ملغ', '5 مل', '٥ملغ', '٥مل']) {
       const r = guard(`يمكنك إعطاؤه ${w}.`, APPROVED_AR, 'check');
       expect(r).toEqual({ text: APPROVED_AR, source: 'fallback' });
     }
+  });
+
+  it('does not false-positive on تحديد or non-urgent', () => {
+    expect(guard('يمكن تحديد موعد المتابعة مع العامل الصحي.', APPROVED_AR, 'check').source).toBe('ai');
+    expect(guard('This is a non-urgent follow-up check.', APPROVED_EN, 'check').source).toBe('ai');
   });
 
   it('falls back when it downplays a result that needs a visit', () => {

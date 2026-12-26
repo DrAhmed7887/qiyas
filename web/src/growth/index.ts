@@ -18,8 +18,12 @@ interface Lookup {
 }
 
 /** One indicator: table lookup, z-score (restricted for wfa and wflh), flag, band, percentile. */
-function evaluate(sex: Sex, { id, table, value, lookupKey }: Lookup): IndicatorResult {
+function evaluate(sex: Sex, { id, table, value, lookupKey }: Lookup, oedema: boolean): IndicatorResult {
   const base = { id, table, value, lookupKey };
+  // WHO Child Growth Standards / WHO Anthro: bilateral pitting oedema invalidates weight indicators.
+  if (oedema && (id === 'wfa' || id === 'wflh')) {
+    return { ...base, z: null, percentile: null, band: null, status: 'not_applicable' };
+  }
   const row = lookupRow(table, sex, lookupKey);
   if (!row) return { ...base, z: null, percentile: null, band: null, status: 'not_applicable' };
   const z = id === 'lhfa' ? lmsZ(value, row) : restrictedZ(value, row);
@@ -43,7 +47,9 @@ export const assess: Assess = (input: GrowthInput) => {
   const ageDays = age.ageDays;
   const adjustmentCm = lengthAdjustment(ageDays, input.position);
   const adjustedCm = adjustLength(input.lengthCm, adjustmentCm);
-  const indicators = lookups(ageDays, input.weightKg, adjustedCm).map((l) => evaluate(input.sex, l));
+  const indicators = lookups(ageDays, input.weightKg, adjustedCm).map((l) =>
+    evaluate(input.sex, l, input.redFlags.oedema),
+  );
   const urgent = hasRedFlag(input.redFlags);
 
   const result: Assessment = {
